@@ -15,10 +15,10 @@ h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px;}
 .chips::-webkit-scrollbar{display:none;}
 .chip{flex:0 0 auto;padding:6px 10px;border-radius:999px;background:var(--card);color:var(--fg);font-size:12px;border:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;}
 .chip.active{background:#2563eb;border-color:#2563eb;color:#fff;}
-.grid-wrap{position:relative;overflow:auto;width:100%;height:calc(100vh - 110px);-webkit-overflow-scrolling:touch;}
+.grid-wrap{position:relative;overflow:auto;width:100%;height:calc(100dvh - 110px);-webkit-overflow-scrolling:touch;}
 .grid{position:relative;}
-.row{display:flex;border-bottom:1px solid var(--line);}
-.room{position:sticky;left:0;z-index:10;width:120px;min-width:120px;padding:6px 8px;background:var(--bg);border-right:1px solid var(--line);font-size:11px;font-weight:600;color:var(--fg);display:flex;align-items:center;}
+.row{display:flex;border-bottom:1px solid var(--line);position:relative;}
+.room{position:-webkit-sticky;position:sticky;left:0;z-index:11;width:110px;min-width:110px;padding:6px 8px;background:var(--bg);border-right:2px solid var(--line);box-shadow:2px 0 6px rgba(0,0,0,.5);font-size:11px;font-weight:600;color:var(--fg);display:flex;align-items:center;}
 .room small{display:block;font-weight:400;color:var(--mut);font-size:10px;}
 .lanes{position:relative;flex:1;}
 .lane{position:relative;height:62px;border-bottom:1px dashed #1a2232;}
@@ -176,7 +176,7 @@ function render(){
   });
   row.appendChild(lwrap);grid.appendChild(row);
  });
- const nowLine=document.createElement("div");nowLine.className="now";nowLine.style.left=(120+nowX)+"px";nowLine.style.height=grid.offsetHeight+"px";nowLine.id="nowline";
+ const nowLine=document.createElement("div");nowLine.className="now";nowLine.style.left=(110+nowX)+"px";nowLine.style.height=grid.offsetHeight+"px";nowLine.id="nowline";
  if(nowM>=DAY_START&&nowM<=DAY_END)grid.appendChild(nowLine);
 }
 function fmt(s){const[h,m]=s.split(":").map(Number),h12=((h+11)%12)+1,ap=h>=12?"p":"a";return h12+(m?":"+String(m).padStart(2,"0"):"")+ap;}
@@ -200,13 +200,13 @@ function closeSheet(){document.getElementById("sheet").classList.remove("open");
 function toggleStar(id){if(starred.has(id))starred.delete(id);else starred.add(id);saveStars();render();const it=SESSIONS.find(x=>x.id===id);if(it)openSheet(it);}
 document.getElementById("bd").onclick=closeSheet;
 document.getElementById("chips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;document.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));c.classList.add("active");filter=c.dataset.f;render();};
-function tick(){const nl=document.getElementById("nowline");if(!nl)return;const nowM=now();nl.style.left=(120+(nowM-DAY_START)*PX)+"px";}
+function tick(){const nl=document.getElementById("nowline");if(!nl)return;const nowM=now();nl.style.left=(110+(nowM-DAY_START)*PX)+"px";}
 setInterval(tick,60000);
 // assign ids
 SESSIONS.forEach((x,i)=>x.id="s"+i);
 render();
 // auto-scroll to now
-requestAnimationFrame(()=>{const wrap=document.getElementById("wrap");const nowM=now();if(nowM>=DAY_START&&nowM<=DAY_END){wrap.scrollLeft=Math.max(0,(nowM-DAY_START)*PX-120);}});
+requestAnimationFrame(()=>{const wrap=document.getElementById("wrap");const nowM=now();if(nowM>=DAY_START&&nowM<=DAY_END){wrap.scrollLeft=Math.max(0,(nowM-DAY_START)*PX-110);}});
 </script>
 </body>
 </html>
