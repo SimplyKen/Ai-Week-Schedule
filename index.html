@@ -18,7 +18,7 @@ h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px;}
 .grid-wrap{position:relative;overflow:auto;width:100%;height:calc(100dvh - 110px);-webkit-overflow-scrolling:touch;}
 .grid{position:relative;}
 .row{display:flex;border-bottom:1px solid var(--line);position:relative;}
-.room{position:-webkit-sticky;position:sticky;left:0;z-index:11;width:110px;min-width:110px;padding:6px 8px;background:var(--bg);border-right:2px solid var(--line);box-shadow:2px 0 6px rgba(0,0,0,.5);font-size:11px;font-weight:600;color:var(--fg);display:flex;align-items:center;}
+.room{position:relative;left:0;z-index:11;width:110px;min-width:110px;padding:6px 8px;background:var(--bg);border-right:2px solid var(--line);box-shadow:2px 0 6px rgba(0,0,0,.5);font-size:11px;font-weight:600;color:var(--fg);display:flex;align-items:center;will-change:transform;}
 .room small{display:block;font-weight:400;color:var(--mut);font-size:10px;}
 .lanes{position:relative;flex:1;}
 .lane{position:relative;height:62px;border-bottom:1px dashed #1a2232;}
@@ -202,6 +202,10 @@ document.getElementById("bd").onclick=closeSheet;
 document.getElementById("chips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;document.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));c.classList.add("active");filter=c.dataset.f;render();};
 function tick(){const nl=document.getElementById("nowline");if(!nl)return;const nowM=now();nl.style.left=(110+(nowM-DAY_START)*PX)+"px";}
 setInterval(tick,60000);
+const wrapEl=document.getElementById("wrap");
+let pinX=0,pinPending=false;
+function pinRooms(){pinPending=false;const t="translate3d("+pinX+"px,0,0)";for(const r of document.querySelectorAll(".room"))r.style.transform=t;}
+wrapEl.addEventListener("scroll",()=>{pinX=wrapEl.scrollLeft;if(!pinPending){pinPending=true;requestAnimationFrame(pinRooms);}},{passive:true});
 // assign ids
 SESSIONS.forEach((x,i)=>x.id="s"+i);
 render();
