@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>AI Week ATL · Tue Apr 21</title>
+<style>
+:root{--bg:#0b0f17;--fg:#e5e7eb;--mut:#9ca3af;--card:#111827;--line:#1f2937;--now:#ef4444;--star:#f59e0b;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px 8px;}
+h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px;}
+.sub{margin:2px 0 8px;color:var(--mut);font-size:12px;}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{flex:0 0 auto;padding:6px 10px;border-radius:999px;background:var(--card);color:var(--fg);font-size:12px;border:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;}
+.chip.active{background:#2563eb;border-color:#2563eb;color:#fff;}
+.grid-wrap{position:relative;overflow:auto;width:100%;height:calc(100vh - 110px);-webkit-overflow-scrolling:touch;}
+.grid{position:relative;}
+.row{display:flex;border-bottom:1px solid var(--line);}
+.room{position:sticky;left:0;z-index:10;width:120px;min-width:120px;padding:6px 8px;background:var(--bg);border-right:1px solid var(--line);font-size:11px;font-weight:600;color:var(--fg);display:flex;align-items:center;}
+.room small{display:block;font-weight:400;color:var(--mut);font-size:10px;}
+.lanes{position:relative;flex:1;}
+.lane{position:relative;height:62px;border-bottom:1px dashed #1a2232;}
+.lane:last-child{border-bottom:none;}
+.ses{position:absolute;top:3px;bottom:3px;border-radius:6px;padding:4px 6px;color:#fff;font-size:10px;line-height:1.2;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.1);transition:opacity .15s;}
+.ses.star{box-shadow:inset 0 0 0 2px var(--star);}
+.ses.past{opacity:.45;}
+.ses.dim{opacity:.15;}
+.ses .t{font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.ses .m{opacity:.85;font-size:9px;margin-top:2px;display:flex;gap:4px;align-items:center;}
+.timebar{position:sticky;top:0;z-index:15;display:flex;background:var(--bg);border-bottom:1px solid var(--line);height:26px;}
+.timebar .room{height:26px;font-size:10px;color:var(--mut);}
+.ticks{position:relative;flex:1;}
+.tick{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);padding:4px 4px 0;font-size:10px;color:var(--mut);}
+.now{position:absolute;top:0;bottom:0;width:2px;background:var(--now);z-index:12;pointer-events:none;}
+.now::before{content:"NOW";position:absolute;top:-1px;left:3px;background:var(--now);color:#fff;font-size:9px;padding:1px 4px;border-radius:3px;font-weight:700;}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);border-radius:14px 14px 0 0;max-height:82vh;overflow-y:auto;transform:translateY(100%);transition:transform .22s ease-out;padding:14px 16px 22px;}
+.sheet.open{transform:translateY(0);}
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:29;opacity:0;pointer-events:none;transition:opacity .22s;}
+.backdrop.open{opacity:1;pointer-events:auto;}
+.sheet h2{margin:0 0 4px;font-size:16px;line-height:1.3;}
+.sheet .meta{color:var(--mut);font-size:12px;margin-bottom:10px;}
+.sheet .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;margin-right:6px;margin-bottom:4px;}
+.sheet .row2{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:8px;background:#1f2937;color:#fff;border:1px solid var(--line);font-size:13px;text-decoration:none;cursor:pointer;}
+.btn.star-btn.on{background:var(--star);color:#000;border-color:var(--star);}
+.close{position:absolute;top:8px;right:10px;background:transparent;border:0;color:var(--mut);font-size:22px;cursor:pointer;}
+.rec-note{background:#0f172a;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--mut);margin-top:8px;}
+.legend{display:flex;gap:6px;flex-wrap:wrap;font-size:10px;color:var(--mut);margin-top:6px;}
+.legend span{display:inline-flex;align-items:center;gap:4px;}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;}
+</style>
+</head>
+<body>
+<header>
+ <h1>AI Week Atlanta · Tue Apr 21</h1>
+ <div class="sub">Tap a block for details. 🚀 side-gig · 🏢 enterprise · ⭐ both · ★ starred</div>
+ <div class="chips" id="chips">
+  <div class="chip active" data-f="all">All</div>
+  <div class="chip" data-f="rec">⭐ For You</div>
+  <div class="chip" data-f="side">🚀 Side-Gig</div>
+  <div class="chip" data-f="ent">🏢 Enterprise</div>
+  <div class="chip" data-f="star">★ Starred</div>
+ </div>
+</header>
+<div class="grid-wrap" id="wrap">
+ <div class="grid" id="grid"></div>
+</div>
+<div class="backdrop" id="bd"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<script>
+const TRACKS={ecosystems:["#3b82f6","AI Ecosystems"],action:["#f97316","AI in Action"],adoption:["#a855f7","AI Adoption & Change"],networking:["#6b7280","Community Networking"],security:["#ef4444","Security, Risk & Compliance"],governance:["#14b8a6","Executive Governance"],marketing:["#ec4899","Marketing, Ops & Productivity"],industry:["#eab308","Industry Spotlight"],architecture:["#1e40af","Architecture & Stack"],strategy:["#22c55e","Strategy & Use Cases"],data:["#92400e","Data Readiness & Infra"],genai:["#6366f1","Generative AI"]};
+const ROOMS=[["Stage 1","ATV Main Stage"],["Stage 2","ATV Lennox Boardroom"],["Stage 3","ATV Pitch Practice Room"],["Stage 4","Roam Buckhead Garage"],["Stage 5","Roam Forum"],["Stage 6","TechRise Stage"],["Stage 7","ATV Roundtable 1"],["Stage 8","ATV Roundtable 2"],["Stage 9","ATV Community Room"],["Stage 10","TechRise Roundtable"]];
+// s=stageIdx(0-9), t=title, k=track, r=rec, a=start"HH:MM", b=end
+const SESSIONS=[
+{s:0,a:"08:00",b:"09:00",t:"Check-In & Morning Networking",k:"networking",r:null},
+{s:0,a:"09:00",b:"09:10",t:"Welcome to the Atlanta AI Week Leadership Summit | Opening Remarks",k:"ecosystems",r:null},
+{s:0,a:"09:10",b:"09:25",t:"The State of AI in Georgia",k:"ecosystems",r:null},
+{s:0,a:"09:25",b:"09:40",t:"Powering Progress: Infrastructure as the Catalyst for Atlanta's AI Economy",k:"ecosystems",r:"ent"},
+{s:0,a:"09:40",b:"10:10",t:"Accelerating AI Innovation and Building an AI Ready Georgia",k:"ecosystems",r:null},
+{s:0,a:"10:10",b:"10:40",t:"What Happens After the Demo: A Real Look at AI, Process, and Work That Actually Ships",k:"action",r:"both"},
+{s:0,a:"10:40",b:"11:00",t:"Building Future-Forward Tech Teams",k:"adoption",r:"ent"},
+{s:0,a:"11:00",b:"11:30",t:"Inside Big Tech: How AI Actually Gets Built & Deployed",k:"action",r:"ent"},
+{s:0,a:"11:30",b:"12:00",t:"Networking Lunch",k:"networking",r:null},
+{s:0,a:"12:00",b:"12:30",t:"Deepfakes and the Death of Trust: How AI Is Rewriting Fraud, Reputation, and Corporate Risk",k:"security",r:"ent"},
+{s:0,a:"12:40",b:"13:10",t:"Hacking Your Own AI: The Only Way to Make It Safe",k:"security",r:"ent"},
+{s:0,a:"13:20",b:"13:40",t:"Inside a $2B Transformation: Modernizing Aramark Correctional Services at Scale",k:"security",r:"ent"},
+{s:0,a:"13:40",b:"14:00",t:"The Death of the American Salesman",k:"strategy",r:"both"},
+{s:0,a:"14:00",b:"14:30",t:"We Lost the Art of B2B Marketing — Here's how AI systems are bringing it back",k:"marketing",r:"side"},
+{s:0,a:"14:45",b:"15:15",t:"Skills for Thrills: Why Context Beats Commands in AI Development",k:"genai",r:"side"},
+{s:0,a:"15:15",b:"16:00",t:"Robots Are Ready. Are Your Teams?",k:"strategy",r:"ent"},
+{s:1,a:"12:00",b:"12:30",t:"The AI Governance Gap: Why Most Companies Aren't Ready",k:"governance",r:"ent"},
+{s:1,a:"12:40",b:"13:10",t:"Tales from Trenches: The AI Incidents No CEO Wants to Experience",k:"governance",r:"ent"},
+{s:1,a:"13:20",b:"13:50",t:"Operationalizing AI: Strategy, Culture, and Real Deployment",k:"governance",r:"ent"},
+{s:1,a:"13:50",b:"14:10",t:"Overcoming AI Fear: How Leaders Can Scale Marketing, BD, and Video with AI",k:"marketing",r:"both"},
+{s:1,a:"14:15",b:"14:45",t:"The SMB AI Playbook: Making AI Stick When You Don't Have a Tech Team",k:"data",r:"side"},
+{s:1,a:"14:50",b:"15:30",t:"AI Under Constraints: What Regulated Industries Can Teach Everyone Else",k:"data",r:"ent"},
+{s:1,a:"15:30",b:"16:00",t:"AI is Not a Feature. It's Infrastructure.",k:"data",r:"ent"},
+{s:2,a:"12:00",b:"12:30",t:"The AI Conversation Chain: Why Brands Disappear After the First Prompt",k:"marketing",r:"both"},
+{s:2,a:"12:40",b:"13:10",t:"Spotlight Presentations on AI Governance",k:"action",r:"ent"},
+{s:2,a:"13:20",b:"13:50",t:"From Data to Demand: AI Is Changing Customer Acquisition",k:"marketing",r:"side"},
+{s:2,a:"13:50",b:"14:20",t:"Taking AI to Market: What Companies Get Wrong and What Actually Drives Adoption",k:"marketing",r:"both"},
+{s:2,a:"14:20",b:"15:00",t:"Build Your Own AI Agents and Workflows",k:"marketing",r:"side"},
+{s:2,a:"15:00",b:"15:30",t:"How To Build An AI Customer Experience Engine for Your Business in 30 Days",k:"marketing",r:"side"},
+{s:2,a:"15:30",b:"16:00",t:"Why Your ICP Is Wrong (And It's Killing Your AI Revenue)",k:"marketing",r:"both"},
+{s:3,a:"12:10",b:"12:40",t:"The New Risks Every Organization Needs to Understand",k:"security",r:"ent"},
+{s:3,a:"12:40",b:"13:20",t:"Your AI Is Only as Strong as Your Architecture: Building for Scale, Not Experiments",k:"architecture",r:"ent"},
+{s:3,a:"13:20",b:"13:40",t:"Ready or Not? How America's AI Rules Will Change How We Hire, Build and Compete",k:"security",r:"ent"},
+{s:3,a:"13:50",b:"14:10",t:"The Responsible AI Reality Check: What Breaks When AI Enters The Chat",k:"data",r:"ent"},
+{s:3,a:"14:20",b:"14:50",t:"Inside a Global Pharma Company AI Search Audit: What We Learned About Visibility in AI Models",k:"architecture",r:"both"},
+{s:3,a:"15:00",b:"15:45",t:"Infrastructure Wars — Will AI positively or negatively impact communities and the environment?",k:"architecture",r:"both"},
+{s:4,a:"12:30",b:"13:00",t:"Tackling AI in Manufacturing",k:"industry",r:null},
+{s:4,a:"13:00",b:"13:30",t:"Agentic Success by Design: A Framework for Feasibility and ROI",k:"industry",r:"both"},
+{s:4,a:"13:30",b:"14:00",t:"How AI Is Rewriting Search and What It Means for Your Brand",k:"action",r:"both"},
+{s:4,a:"14:00",b:"14:30",t:"When Creativity Becomes Direction: AI and the New Shape of Value",k:"industry",r:null},
+{s:4,a:"14:30",b:"15:00",t:"Unlocking Your AI Powered Marketing Stack",k:"industry",r:"side"},
+{s:4,a:"15:00",b:"15:45",t:"Will AI Replace More Jobs Than It Creates?",k:"adoption",r:"both"},
+{s:5,a:"12:00",b:"12:45",t:"What Every Workforce Needs to Embed in their Culture: What It Takes to Make AI Stick",k:"adoption",r:"ent"},
+{s:5,a:"12:45",b:"13:15",t:"How Leaders Prepare Teams for AI Literacy",k:"adoption",r:"ent"},
+{s:5,a:"13:15",b:"13:45",t:"The Human Side of AI: Trust, Leadership, and Change",k:"adoption",r:"ent"},
+{s:5,a:"13:45",b:"14:30",t:"Where Should You Actually Use AI? How Leaders Identify High-Impact Use Cases",k:"strategy",r:"both"},
+{s:5,a:"14:30",b:"15:00",t:"From Copilot to Custom AI: How Teams Are Actually Building AI into Daily Workflows",k:"strategy",r:"both"},
+{s:5,a:"15:00",b:"15:30",t:"Scaling your Content Supply Chain with GenAI-Powered Workflows",k:"strategy",r:"side"},
+{s:5,a:"15:30",b:"16:00",t:"The Way You Talk About AI Is Costing You Millions",k:"strategy",r:"both"},
+{s:6,a:"12:15",b:"13:15",t:"What's in Your AI Stack? Copilot OR Gemini",k:"governance",r:"both"},
+{s:6,a:"13:30",b:"14:15",t:"I'm a CFO. I Built Three AI Systems. Here's What I Learned.",k:"governance",r:"both"},
+{s:6,a:"14:00",b:"14:45",t:"How AI Is Changing Customer Experience — And What Customers Actually Notice",k:"governance",r:"ent"},
+{s:6,a:"14:45",b:"15:45",t:"AI Decisions at the Top: CEO Roundtable",k:"governance",r:"ent"},
+{s:7,a:"12:40",b:"13:10",t:"Off the Record: What's Actually Hard About AI Right Now?",k:"action",r:"both"},
+{s:8,a:"12:00",b:"13:00",t:"AI-Powered Job Search For Job Seekers",k:"networking",r:"side"},
+{s:9,a:"12:00",b:"13:00",t:"Special Session: AI Innovators Roundtable",k:"action",r:"both"},
+{s:9,a:"13:00",b:"14:00",t:"Special Session: Enterprise AI Roundtable",k:"action",r:"ent"}
+];
+const DAY_START=480,DAY_END=975,PX=3;
+const toMin=s=>{const[h,m]=s.split(":").map(Number);return h*60+m;};
+const now=()=>{const d=new Date();return d.getHours()*60+d.getMinutes();};
+let filter="all";
+const starred=new Set(JSON.parse(localStorage.getItem("aiw_star")||"[]"));
+const saveStars=()=>localStorage.setItem("aiw_star",JSON.stringify([...starred]));
+function assignLanes(items){const lanes=[];items.sort((a,b)=>toMin(a.a)-toMin(b.a));for(const it of items){let i=0;for(;i<lanes.length;i++){if(lanes[i][lanes[i].length-1].bM<=it.aM){lanes[i].push(it);it.lane=i;break;}}if(i===lanes.length){lanes.push([it]);it.lane=i;}}return lanes.length||1;}
+function render(){
+ const grid=document.getElementById("grid");
+ grid.innerHTML="";
+ const totalW=(DAY_END-DAY_START)*PX;
+ const tb=document.createElement("div");tb.className="timebar";
+ const tbr=document.createElement("div");tbr.className="room";tbr.textContent="Time →";tb.appendChild(tbr);
+ const ticks=document.createElement("div");ticks.className="ticks";ticks.style.width=totalW+"px";
+ for(let m=DAY_START;m<=DAY_END;m+=60){const t=document.createElement("div");t.className="tick";t.style.left=((m-DAY_START)*PX)+"px";const h=Math.floor(m/60),h12=((h+11)%12)+1,ap=h>=12?"p":"a";t.textContent=h12+ap;ticks.appendChild(t);}
+ tb.appendChild(ticks);grid.appendChild(tb);
+ const nowM=now(),nowX=(nowM-DAY_START)*PX;
+ ROOMS.forEach((rm,si)=>{
+  const items=SESSIONS.filter(x=>x.s===si).map(x=>({...x,aM:toMin(x.a),bM:toMin(x.b)}));
+  const laneCount=assignLanes(items);
+  const row=document.createElement("div");row.className="row";
+  const rl=document.createElement("div");rl.className="room";rl.innerHTML=`<div>${rm[0]}<small>${rm[1]}</small></div>`;rl.style.minHeight=(laneCount*62)+"px";row.appendChild(rl);
+  const lwrap=document.createElement("div");lwrap.className="lanes";lwrap.style.width=totalW+"px";
+  for(let i=0;i<laneCount;i++){const ln=document.createElement("div");ln.className="lane";lwrap.appendChild(ln);}
+  items.forEach(it=>{
+   const el=document.createElement("div");el.className="ses";
+   const color=TRACKS[it.k]?TRACKS[it.k][0]:"#334155";
+   el.style.left=((it.aM-DAY_START)*PX)+"px";
+   el.style.width=((it.bM-it.aM)*PX-2)+"px";
+   el.style.top=(it.lane*62+3)+"px";
+   el.style.height="56px";
+   el.style.background=color;
+   if(starred.has(it.id))el.classList.add("star");
+   if(it.bM<=nowM)el.classList.add("past");
+   const recIcon=it.r==="both"?"⭐":it.r==="side"?"🚀":it.r==="ent"?"🏢":"";
+   el.innerHTML=`<div class="t">${it.t}</div><div class="m">${fmt(it.a)}-${fmt(it.b)}${recIcon?" "+recIcon:""}${starred.has(it.id)?" ★":""}</div>`;
+   // filter
+   const match=filter==="all"||(filter==="rec"&&it.r)||(filter==="side"&&(it.r==="side"||it.r==="both"))||(filter==="ent"&&(it.r==="ent"||it.r==="both"))||(filter==="star"&&starred.has(it.id));
+   if(!match)el.classList.add("dim");
+   el.onclick=()=>openSheet(it);
+   lwrap.appendChild(el);
+  });
+  row.appendChild(lwrap);grid.appendChild(row);
+ });
+ const nowLine=document.createElement("div");nowLine.className="now";nowLine.style.left=(120+nowX)+"px";nowLine.style.height=grid.offsetHeight+"px";nowLine.id="nowline";
+ if(nowM>=DAY_START&&nowM<=DAY_END)grid.appendChild(nowLine);
+}
+function fmt(s){const[h,m]=s.split(":").map(Number),h12=((h+11)%12)+1,ap=h>=12?"p":"a";return h12+(m?":"+String(m).padStart(2,"0"):"")+ap;}
+function openSheet(it){
+ const sh=document.getElementById("sheet"),bd=document.getElementById("bd");
+ const tr=TRACKS[it.k]||["#334155","Other"];
+ const recText={side:"🚀 Matches your side-gig interest",ent:"🏢 Matches your enterprise interest",both:"⭐ Matches both your side-gig and enterprise interests"}[it.r]||"";
+ sh.innerHTML=`<button class="close" onclick="closeSheet()">×</button>
+  <h2>${it.t}</h2>
+  <div class="meta">${fmt(it.a)}–${fmt(it.b)} · ${ROOMS[it.s][0]} — ${ROOMS[it.s][1]}</div>
+  <span class="pill" style="background:${tr[0]}">${tr[1]}</span>
+  ${recText?`<div class="rec-note">${recText}</div>`:""}
+  <div class="row2">
+   <button class="btn star-btn ${starred.has(it.id)?"on":""}" onclick="toggleStar('${it.id}')">${starred.has(it.id)?"★ Starred":"☆ Star this"}</button>
+   <a class="btn" href="https://www.joinaiweek.com/atlanta-agenda#full-agenda-atlanta" target="_blank" rel="noopener">Agenda page →</a>
+  </div>
+  <div class="rec-note">Speakers & full description on the official agenda page.</div>`;
+ sh.classList.add("open");bd.classList.add("open");
+}
+function closeSheet(){document.getElementById("sheet").classList.remove("open");document.getElementById("bd").classList.remove("open");}
+function toggleStar(id){if(starred.has(id))starred.delete(id);else starred.add(id);saveStars();render();const it=SESSIONS.find(x=>x.id===id);if(it)openSheet(it);}
+document.getElementById("bd").onclick=closeSheet;
+document.getElementById("chips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;document.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));c.classList.add("active");filter=c.dataset.f;render();};
+function tick(){const nl=document.getElementById("nowline");if(!nl)return;const nowM=now();nl.style.left=(120+(nowM-DAY_START)*PX)+"px";}
+setInterval(tick,60000);
+// assign ids
+SESSIONS.forEach((x,i)=>x.id="s"+i);
+render();
+// auto-scroll to now
+requestAnimationFrame(()=>{const wrap=document.getElementById("wrap");const nowM=now();if(nowM>=DAY_START&&nowM<=DAY_END){wrap.scrollLeft=Math.max(0,(nowM-DAY_START)*PX-120);}});
+</script>
+</body>
+</html>
