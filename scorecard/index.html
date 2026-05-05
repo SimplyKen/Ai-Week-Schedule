@@ -147,19 +147,31 @@
 <!-- ============ RADAR + PRIORITIES ============ -->
 <section class="max-w-7xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-5 gap-6">
   <div class="bg-white border border-rule rounded-xl p-5 shadow-card lg:col-span-3">
-    <div class="flex items-center justify-between mb-2">
+    <div class="flex items-start justify-between gap-3 mb-2 flex-wrap">
       <div>
         <div class="pillar-tag">Maturity Profile</div>
-        <h2 class="font-serif text-xl font-semibold mt-0.5">Across all 16 SIRI dimensions</h2>
+        <h2 class="font-serif text-xl font-semibold mt-0.5"><span id="radarTitle">Across all 16 SIRI dimensions</span></h2>
       </div>
-      <div class="text-xs text-mute">0 = Undefined &nbsp;•&nbsp; 5 = Intelligent</div>
+      <div class="seg" id="radarMode">
+        <button data-mode="siri" class="active">SIRI Dimensions</button>
+        <button data-mode="pillars">I4.0 Pillars</button>
+      </div>
     </div>
+    <div class="text-xs text-mute mb-2">0 = Undefined &nbsp;•&nbsp; 5 = Intelligent</div>
     <div class="relative" style="height:420px"><canvas id="radar"></canvas></div>
   </div>
   <div class="bg-white border border-rule rounded-xl p-5 shadow-card lg:col-span-2">
-    <div class="pillar-tag">Recommended Focus</div>
-    <h2 class="font-serif text-xl font-semibold mt-0.5">Investment Priorities</h2>
-    <p class="text-xs text-mute mt-1">High strategic relevance, low current maturity. Click a row to drill in.</p>
+    <div class="flex items-start justify-between gap-3 flex-wrap">
+      <div>
+        <div class="pillar-tag">Recommended Focus</div>
+        <h2 class="font-serif text-xl font-semibold mt-0.5">Investment Priorities</h2>
+      </div>
+      <div class="seg" id="priorityMode">
+        <button data-mode="siri" class="active">SIRI</button>
+        <button data-mode="pillars">Pillars</button>
+      </div>
+    </div>
+    <p id="prioritiesBlurb" class="text-xs text-mute mt-1">High strategic relevance, low current maturity. Click a row to drill in.</p>
     <ul id="priorities" class="mt-4 divide-y divide-rule -mx-2"></ul>
   </div>
 </section>
@@ -429,22 +441,41 @@ function relChipClass(r) { return `rel-${r}`; }
    RENDER — Radar chart
    ============================================================ */
 let radarChart;
+let radarMode = 'siri';
+
+function radarSeries() {
+  if (radarMode === 'pillars') {
+    const mapped = POPULAR_PILLARS.filter(p => dimensionsForPillar(p.id).length > 0);
+    return {
+      labels: mapped.map(p => p.label),
+      data:   mapped.map(p => +pillarCoverage(p.id).avg.toFixed(2)),
+      datasetLabel: 'Avg Maturity by I4.0 Pillar',
+    };
+  }
+  return {
+    labels: DIMENSIONS.map(d => shortLabel(d.name)),
+    data:   DIMENSIONS.map(d => state.scores[d.id]?.maturity || 0),
+    datasetLabel: 'Current Maturity by SIRI Dimension',
+  };
+}
+
 function renderRadar() {
   const ctx = document.getElementById('radar').getContext('2d');
-  const labels = DIMENSIONS.map(d => shortLabel(d.name));
-  const data = DIMENSIONS.map(d => state.scores[d.id]?.maturity || 0);
+  const series = radarSeries();
   if (radarChart) {
-    radarChart.data.datasets[0].data = data;
+    radarChart.data.labels = series.labels;
+    radarChart.data.datasets[0].data = series.data;
+    radarChart.data.datasets[0].label = series.datasetLabel;
     radarChart.update();
     return;
   }
   radarChart = new Chart(ctx, {
     type: 'radar',
     data: {
-      labels,
+      labels: series.labels,
       datasets: [{
-        label: 'Current Maturity',
-        data,
+        label: series.datasetLabel,
+        data: series.data,
         fill: true,
         backgroundColor: 'rgba(15, 58, 95, 0.12)',
         borderColor: '#0f3a5f',
@@ -494,8 +525,38 @@ function shortLabel(name) {
 /* ============================================================
    RENDER — Investment Priorities
    ============================================================ */
+let priorityMode = 'siri';
+
 function renderPriorities() {
   const ul = document.getElementById('priorities');
+  if (priorityMode === 'pillars') {
+    const list = POPULAR_PILLARS
+      .filter(p => dimensionsForPillar(p.id).length > 0)
+      .map(p => ({ p, cov: pillarCoverage(p.id) }))
+      .sort((a, b) => a.cov.avg - b.cov.avg)
+      .slice(0, 6);
+    if (!list.length) {
+      ul.innerHTML = `<li class="px-2 py-6 text-sm text-mute italic">No mapped pillars to rank.</li>`;
+      return;
+    }
+    ul.innerHTML = list.map(({ p, cov }) => `
+      <li class="px-2 py-3 rounded-md">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="pillar-tag">Industry 4.0 Pillar</div>
+            <div class="font-medium text-sm text-ink truncate">${p.label}</div>
+            <div class="text-xs text-mute mt-1 line-clamp-2">${escapeHtml(cov.dims.map(d => d.name).join(' · '))}</div>
+          </div>
+          <div class="flex flex-col items-end gap-1 shrink-0">
+            <span class="chip ${matChipClass(cov.avg)} num">M${cov.avg.toFixed(1)}</span>
+            <span class="text-[10px] text-mute num">${cov.count} dim${cov.count>1?'s':''}</span>
+          </div>
+        </div>
+      </li>
+    `).join('');
+    return;
+  }
+
   const list = priorityList();
   if (!list.length) {
     ul.innerHTML = `<li class="px-2 py-6 text-sm text-mute italic">No high-relevance dimensions are below the integration threshold. Solid coverage.</li>`;
@@ -852,6 +913,29 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function capitalize(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
+
+/* ============================================================
+   MODE TOGGLES — radar and priorities (SIRI <-> Pillars)
+   ============================================================ */
+document.getElementById('radarMode').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-mode]'); if (!btn) return;
+  radarMode = btn.dataset.mode;
+  document.querySelectorAll('#radarMode button').forEach(b => b.classList.toggle('active', b.dataset.mode === radarMode));
+  document.getElementById('radarTitle').textContent = radarMode === 'siri'
+    ? 'Across all 16 SIRI dimensions'
+    : 'Across the Industry 4.0 pillars';
+  renderRadar();
+});
+
+document.getElementById('priorityMode').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-mode]'); if (!btn) return;
+  priorityMode = btn.dataset.mode;
+  document.querySelectorAll('#priorityMode button').forEach(b => b.classList.toggle('active', b.dataset.mode === priorityMode));
+  document.getElementById('prioritiesBlurb').textContent = priorityMode === 'siri'
+    ? 'High strategic relevance, low current maturity. Click a row to drill in.'
+    : 'Lowest-maturity Industry 4.0 pillars across mapped SIRI dimensions.';
+  renderPriorities();
+});
 
 /* ============================================================
    INITIAL RENDER
