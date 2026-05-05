@@ -80,6 +80,11 @@
   .textarea { resize:vertical; min-height:64px; }
   .chip { display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid transparent; }
   .pillar-tag { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#78716c; }
+  .tag { display:inline-flex; align-items:center; padding:2px 7px; border-radius:4px; font-size:10px; font-weight:600; background:#f5f5f4; color:#57534e; border:1px solid #e7e5e4; letter-spacing:0.01em; white-space:nowrap; }
+  .tag-row { display:flex; flex-wrap:wrap; gap:4px; }
+  .pcov-card { transition: border-color .12s, box-shadow .12s; }
+  .pcov-card:hover { border-color:#d6d3d1; }
+  .pcov-empty { background: repeating-linear-gradient(45deg, #fafaf9, #fafaf9 6px, #f5f5f4 6px, #f5f5f4 12px); }
 </style>
 </head>
 <body class="bg-paper text-ink min-h-screen">
@@ -159,8 +164,22 @@
   </div>
 </section>
 
+<!-- ============ PILLAR COVERAGE (BCG taxonomy translation layer) ============ -->
+<section class="max-w-7xl mx-auto px-6 pb-2">
+  <div class="bg-white border border-rule rounded-xl p-5 shadow-card">
+    <div class="flex items-end justify-between flex-wrap gap-2 mb-4">
+      <div>
+        <div class="pillar-tag">Translation Layer</div>
+        <h2 class="font-serif text-xl font-semibold mt-0.5">Coverage by Industry 4.0 Pillar</h2>
+        <p class="text-xs text-mute mt-1 max-w-2xl">Maps the popular BCG / Deloitte 9-pillar technology taxonomy onto the SIRI capability dimensions above. Each card shows average maturity across the SIRI dimensions tagged with that pillar.</p>
+      </div>
+    </div>
+    <div id="pillarCoverage" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+  </div>
+</section>
+
 <!-- ============ PILLAR SECTIONS ============ -->
-<main id="pillars" class="max-w-7xl mx-auto px-6 pb-16 space-y-10"></main>
+<main id="pillars" class="max-w-7xl mx-auto px-6 pt-8 pb-16 space-y-10"></main>
 
 <!-- ============ FOOTER NOTE ============ -->
 <footer class="border-t border-rule bg-white">
@@ -168,6 +187,7 @@
     Scoring rubric adapted from the Smart Industry Readiness Index (SIRI), Singapore Economic Development Board.
     Maturity bands: <span class="num">0 Undefined · 1 Defined · 2 Digital · 3 Integrated · 4 Automated · 5 Intelligent.</span>
     Strategic relevance reflects fit with current operational drivers (throughput, labor productivity, quality, risk).
+    The "Coverage by Industry 4.0 Pillar" section translates SIRI dimensions into the popular BCG/Deloitte 9-pillar taxonomy. Cybersecurity is intentionally shown as <em>not represented</em>: SIRI 1.0 lacks an explicit cyber dimension (added in SIRI 2.0); recommend tracking it on a separate scorecard.
   </div>
 </footer>
 
@@ -181,6 +201,22 @@
    16 dimensions across 3 pillars (Process, Technology, Organization)
    ============================================================ */
 const PILLARS = ['Process', 'Technology', 'Organization'];
+
+/* The popular BCG / Deloitte "9 pillars of Industry 4.0" technology taxonomy.
+   This is the vocabulary most executives have seen on infographics. We surface
+   it as a translation layer over SIRI's capability-based maturity model. */
+const POPULAR_PILLARS = [
+  { id: 'iiot',          label: 'IIoT' },
+  { id: 'bigdata',       label: 'Big Data & Analytics' },
+  { id: 'ai',            label: 'AI / ML' },
+  { id: 'cloud',         label: 'Cloud Computing' },
+  { id: 'robotics',      label: 'Autonomous Robotics' },
+  { id: 'additive',      label: 'Additive Manufacturing' },
+  { id: 'arvr',          label: 'AR / VR' },
+  { id: 'simulation',    label: 'Simulation / Digital Twin' },
+  { id: 'integration',   label: 'System Integration' },
+  { id: 'cybersecurity', label: 'Cybersecurity' },
+];
 
 const MATURITY_BANDS = [
   { level: 0, name: 'Undefined',   blurb: 'No formal initiatives or recognition of need.' },
@@ -200,48 +236,77 @@ const RELEVANCE = [
 const DIMENSIONS = [
   // PROCESS
   { id:'vertical_integration',   pillar:'Process',      sub:'Operations',           name:'Vertical Integration',
-    definition:'Integration of IT and OT systems within a single facility — shop floor data flows up to enterprise systems and back.' },
+    definition:'Integration of IT and OT systems within a single facility — shop floor data flows up to enterprise systems and back.',
+    pillars:['integration'] },
   { id:'horizontal_integration', pillar:'Process',      sub:'Supply Chain',         name:'Horizontal Integration',
-    definition:'Digital integration across the value chain — suppliers, partners, and customers exchange data seamlessly.' },
+    definition:'Digital integration across the value chain — suppliers, partners, and customers exchange data seamlessly.',
+    pillars:['integration'] },
   { id:'integrated_lifecycle',   pillar:'Process',      sub:'Product Lifecycle',    name:'Integrated Product Lifecycle',
-    definition:'A continuous digital thread from design through manufacturing to service and end-of-life feedback.' },
+    definition:'A continuous digital thread from design through manufacturing to service and end-of-life feedback.',
+    pillars:['simulation','integration'] },
 
   // TECHNOLOGY — Automation
   { id:'shop_floor_automation',  pillar:'Technology',   sub:'Automation',           name:'Shop Floor Automation',
-    definition:'Robotics, automated equipment, and machine-level process automation on the production floor.' },
+    definition:'Robotics, automated equipment, and machine-level process automation on the production floor.',
+    pillars:['robotics','additive'] },
   { id:'enterprise_automation',  pillar:'Technology',   sub:'Automation',           name:'Enterprise Automation',
-    definition:'Process automation in back-office and support functions (RPA, automated workflows, document processing).' },
+    definition:'Process automation in back-office and support functions (RPA, automated workflows, document processing).',
+    pillars:[] },
   { id:'facility_automation',    pillar:'Technology',   sub:'Automation',           name:'Facility Automation',
-    definition:'Building-level automation: lighting, HVAC, energy management, automated material handling between cells.' },
+    definition:'Building-level automation: lighting, HVAC, energy management, automated material handling between cells.',
+    pillars:['iiot'] },
 
   // TECHNOLOGY — Connectivity
   { id:'shop_floor_connectivity',pillar:'Technology',   sub:'Connectivity',         name:'Shop Floor Connectivity',
-    definition:'Networked equipment with standardized protocols (OPC-UA, MQTT) enabling real-time data exchange.' },
+    definition:'Networked equipment with standardized protocols (OPC-UA, MQTT) enabling real-time data exchange.',
+    pillars:['iiot'] },
   { id:'enterprise_connectivity',pillar:'Technology',   sub:'Connectivity',         name:'Enterprise Connectivity',
-    definition:'Integration of ERP, MES, PLM, QMS and related enterprise systems via APIs and middleware.' },
+    definition:'Integration of ERP, MES, PLM, QMS and related enterprise systems via APIs and middleware.',
+    pillars:['cloud','integration'] },
   { id:'facility_connectivity',  pillar:'Technology',   sub:'Connectivity',         name:'Facility Connectivity',
-    definition:'Facility-wide network coverage, IoT sensor backbone, and edge gateways across the site.' },
+    definition:'Facility-wide network coverage, IoT sensor backbone, and edge gateways across the site.',
+    pillars:['iiot'] },
 
   // TECHNOLOGY — Intelligence
   { id:'shop_floor_intelligence',pillar:'Technology',   sub:'Intelligence',         name:'Shop Floor Intelligence',
-    definition:'Edge AI, machine vision, predictive analytics, and adaptive control on production equipment.' },
+    definition:'Edge AI, machine vision, predictive analytics, and adaptive control on production equipment.',
+    pillars:['ai','bigdata','simulation'] },
   { id:'enterprise_intelligence',pillar:'Technology',   sub:'Intelligence',         name:'Enterprise Intelligence',
-    definition:'Analytics platforms, KPI dashboards, demand forecasting and decision-support across the business.' },
+    definition:'Analytics platforms, KPI dashboards, demand forecasting and decision-support across the business.',
+    pillars:['ai','bigdata','cloud'] },
   { id:'facility_intelligence',  pillar:'Technology',   sub:'Intelligence',         name:'Facility Intelligence',
-    definition:'Smart-building intelligence: energy optimization, occupancy analytics, predictive facility maintenance.' },
+    definition:'Smart-building intelligence: energy optimization, occupancy analytics, predictive facility maintenance.',
+    pillars:['ai','iiot','bigdata'] },
 
   // ORGANIZATION — Talent Readiness
   { id:'workforce_learning',     pillar:'Organization', sub:'Talent Readiness',     name:'Workforce Learning & Development',
-    definition:'Continuous upskilling programs that build digital and I4.0 capability across the workforce.' },
+    definition:'Continuous upskilling programs that build digital and I4.0 capability across the workforce.',
+    pillars:['arvr'] },
   { id:'leadership_competency',  pillar:'Organization', sub:'Talent Readiness',     name:'Leadership Competency',
-    definition:'Leadership understanding of I4.0 strategy and ability to sponsor and steer digital transformation.' },
+    definition:'Leadership understanding of I4.0 strategy and ability to sponsor and steer digital transformation.',
+    pillars:[] },
 
   // ORGANIZATION — Structure & Management
   { id:'collaboration',          pillar:'Organization', sub:'Structure & Management', name:'Inter- & Intra-Company Collaboration',
-    definition:'Mechanisms for cross-functional collaboration internally and with external partners and ecosystems.' },
+    definition:'Mechanisms for cross-functional collaboration internally and with external partners and ecosystems.',
+    pillars:[] },
   { id:'strategy_governance',    pillar:'Organization', sub:'Structure & Management', name:'Strategy & Governance',
-    definition:'Defined I4.0 strategy, governance forums, and accountability structures driving the transformation.' },
+    definition:'Defined I4.0 strategy, governance forums, and accountability structures driving the transformation.',
+    pillars:[] },
 ];
+
+function pillarLabelById(id) {
+  return POPULAR_PILLARS.find(p => p.id === id)?.label || id;
+}
+function dimensionsForPillar(pillarId) {
+  return DIMENSIONS.filter(d => (d.pillars || []).includes(pillarId));
+}
+function pillarCoverage(pillarId) {
+  const dims = dimensionsForPillar(pillarId);
+  if (!dims.length) return { avg: null, count: 0, dims: [] };
+  const sum = dims.reduce((a, d) => a + (state.scores[d.id]?.maturity || 0), 0);
+  return { avg: sum / dims.length, count: dims.length, dims };
+}
 
 /* ============================================================
    SEED DATA — replace via Reset / Import after demo
@@ -491,6 +556,7 @@ function dimCard(d) {
   const s = state.scores[d.id];
   const projCount = s.projects?.length || 0;
   const artCount  = s.artifacts?.length || 0;
+  const tags = (d.pillars || []).map(id => `<span class="tag">${pillarLabelById(id)}</span>`).join('');
   return `
     <button data-dim="${d.id}" class="dim-card text-left bg-white border border-rule rounded-xl p-4 shadow-card w-full">
       <div class="flex items-start justify-between gap-2">
@@ -504,11 +570,41 @@ function dimCard(d) {
         ${projCount ? `<span class="text-xs text-mute">${projCount} project${projCount>1?'s':''}</span>` : ''}
         ${artCount ? `<span class="text-xs text-mute">${artCount} artifact${artCount>1?'s':''}</span>` : ''}
       </div>
+      ${tags ? `<div class="tag-row mt-3">${tags}</div>` : ''}
       <div class="mt-3 h-1 bg-rule rounded-full overflow-hidden">
         <div class="h-full ${matBarClass(s.maturity)}" style="width:${(s.maturity/5)*100}%"></div>
       </div>
     </button>
   `;
+}
+
+function renderPillarCoverage() {
+  const root = document.getElementById('pillarCoverage');
+  root.innerHTML = POPULAR_PILLARS.map(p => {
+    const cov = pillarCoverage(p.id);
+    if (cov.count === 0) {
+      return `
+        <div class="pcov-card pcov-empty border border-dashed border-rule rounded-lg p-3" title="Not covered by SIRI 1.0 — track separately.">
+          <div class="text-xs font-semibold text-stone-700 leading-tight">${p.label}</div>
+          <div class="mt-2 text-[10px] text-mute italic leading-snug">Not represented<br>in SIRI 1.0</div>
+        </div>
+      `;
+    }
+    const avg = cov.avg;
+    const dimList = cov.dims.map(d => d.name).join(' · ');
+    return `
+      <div class="pcov-card bg-white border border-rule rounded-lg p-3" title="${escapeHtml(dimList)}">
+        <div class="text-xs font-semibold text-ink leading-tight">${p.label}</div>
+        <div class="mt-2 flex items-baseline gap-1">
+          <span class="font-serif text-2xl font-semibold num">${avg.toFixed(1)}</span>
+          <span class="text-[10px] text-mute num">/ 5 · ${cov.count} dim${cov.count>1?'s':''}</span>
+        </div>
+        <div class="mt-2 h-1 bg-rule rounded-full overflow-hidden">
+          <div class="h-full ${matBarClass(avg)}" style="width:${(avg/5)*100}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 /* ============================================================
@@ -550,6 +646,13 @@ function renderPanel() {
 
     <div class="px-6 py-5 space-y-6">
       <p class="text-sm text-stone-700 leading-relaxed">${d.definition}</p>
+
+      ${(d.pillars || []).length ? `
+      <div>
+        <div class="field-label mb-2">Industry 4.0 Pillars Covered</div>
+        <div class="tag-row">${d.pillars.map(id => `<span class="tag">${pillarLabelById(id)}</span>`).join('')}</div>
+      </div>
+      ` : ''}
 
       <div>
         <div class="flex items-baseline justify-between">
@@ -696,6 +799,7 @@ function rerenderAllExceptPanel() {
   renderKpis();
   renderRadar();
   renderPriorities();
+  renderPillarCoverage();
   renderPillars();
 }
 
@@ -757,6 +861,7 @@ function renderAll() {
   renderKpis();
   renderRadar();
   renderPriorities();
+  renderPillarCoverage();
   renderPillars();
 }
 renderAll();
